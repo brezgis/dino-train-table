@@ -74,7 +74,7 @@ function wagonMarkup(color) {
   return `
     <rect x="0" y="38" width="10" height="8" rx="2" fill="#555"></rect>
     <rect x="130" y="38" width="10" height="8" rx="2" fill="#555"></rect>
-    <rect class="wagon-body" x="10" y="20" width="120" height="45" rx="12" fill="${color}"></rect>
+    <rect x="10" y="20" width="120" height="45" rx="12" fill="${color}" stroke="#2c2418" stroke-width="3"></rect>
     ${spinWheel(35, 68, 12)}
     ${spinWheel(105, 68, 12)}
   `;
@@ -751,12 +751,12 @@ function addAmmonite(parent, x, y, scale) {
 
 /* ---------- Scene layers ---------- */
 
+const tableEl = document.getElementById("table");
 const trackSvg = document.getElementById("trackSvg");
 const lakeLayer = document.getElementById("lakeLayer");
 const decorLayer = document.getElementById("decorLayer");
-const trackBallast = document.getElementById("trackBallast");
-const trackPathEl = document.getElementById("trackPath");
-const trackTies = document.getElementById("trackTies");
+const seamLayer = document.getElementById("seamLayer");
+const plantLayer = document.getElementById("plantLayer");
 const switchLayer = document.getElementById("switchLayer");
 const archLayer = document.getElementById("archLayer");
 const underLayer = document.getElementById("underLayer");
@@ -765,6 +765,7 @@ const bridgeLayer = document.getElementById("bridgeLayer");
 const overLayer = document.getElementById("overLayer");
 const mountainLayer = document.getElementById("mountainLayer");
 const smokeLayer = document.getElementById("smokeLayer");
+const trayBed = document.getElementById("trayBed");
 const trayLayer = document.getElementById("trayLayer");
 const dragLayer = document.getElementById("dragLayer");
 
@@ -901,12 +902,12 @@ function seamMark(E, s, li = 0) {
 }
 function buildSeams() {
   const inZone = (E, s) => E.zones.some((z) => z.kind !== "tunnel" && Math.abs(s - z.s) < z.half);
-  for (const E of EDGES) for (const s of E.joints) if (!inZone(E, s)) switchLayer.appendChild(seamMark(E, s));
+  for (const E of EDGES) for (const s of E.joints) if (!inZone(E, s)) seamLayer.appendChild(seamMark(E, s));
   // every junction is a joint too (the switch piece's single end)
   for (const id in NODES) {
     const n = NODES[id], br = n.branches[0];
     const E = EDGES[br.edgeIdx];
-    switchLayer.appendChild(seamMark(E, br.end === "a" ? 0 : E.len));
+    seamLayer.appendChild(seamMark(E, br.end === "a" ? 0 : E.len));
   }
 }
 
@@ -915,14 +916,14 @@ function buildSeams() {
 const PLATFORM = { x: X_A + (XSPAN - 240) / 2, y: Y_B + LAT - 20, w: 240, h: 40 };   // between the two station tracks
 function buildPlatform() {
   const p = PLATFORM;
-  switchLayer.appendChild(mk("rect", { x: p.x + 3, y: p.y + 4, width: p.w, height: p.h, rx: 5, fill: "rgba(43,54,37,0.14)" }));
-  switchLayer.appendChild(mk("rect", { x: p.x, y: p.y, width: p.w, height: p.h, rx: 5, fill: "#d9b077", stroke: "#8d6745", "stroke-width": 3 }));
-  for (let i = 1; i < 10; i++) switchLayer.appendChild(mk("path", { d: `M${p.x + (p.w / 10) * i},${p.y + 3} v${p.h - 6}`, stroke: "#c39b62", "stroke-width": 2 }));
+  seamLayer.appendChild(mk("rect", { x: p.x + 3, y: p.y + 4, width: p.w, height: p.h, rx: 5, fill: "rgba(43,54,37,0.14)" }));
+  seamLayer.appendChild(mk("rect", { x: p.x, y: p.y, width: p.w, height: p.h, rx: 5, fill: "#d9b077", stroke: "#8d6745", "stroke-width": 3 }));
+  for (let i = 1; i < 10; i++) seamLayer.appendChild(mk("path", { d: `M${p.x + (p.w / 10) * i},${p.y + 3} v${p.h - 6}`, stroke: "#c39b62", "stroke-width": 2 }));
   // two little benches waiting for passengers
   for (const bx of [p.x + 42, p.x + 151]) {
-    switchLayer.appendChild(mk("rect", { x: bx, y: p.y + 11, width: 32, height: 8, rx: 2.5, fill: "#8d6745" }));
-    switchLayer.appendChild(mk("rect", { x: bx + 2, y: p.y + 19, width: 3.5, height: 7, fill: "#6e4e33" }));
-    switchLayer.appendChild(mk("rect", { x: bx + 26.5, y: p.y + 19, width: 3.5, height: 7, fill: "#6e4e33" }));
+    seamLayer.appendChild(mk("rect", { x: bx, y: p.y + 11, width: 32, height: 8, rx: 2.5, fill: "#8d6745" }));
+    seamLayer.appendChild(mk("rect", { x: bx + 2, y: p.y + 19, width: 3.5, height: 7, fill: "#6e4e33" }));
+    seamLayer.appendChild(mk("rect", { x: bx + 26.5, y: p.y + 19, width: 3.5, height: 7, fill: "#6e4e33" }));
   }
 }
 
@@ -1028,8 +1029,8 @@ function buildDecor() {
     placedDecor.push({ x, y, r });
     const sc = 0.58 + rand() * 0.34;
     const delay = -rand() * 6;
-    if (makers[i] === "fern") addFern(decorLayer, x, y, sc, delay);
-    else if (makers[i] === "grass") addGrass(decorLayer, x, y, sc, delay);
+    if (makers[i] === "fern") addFern(plantLayer, x, y, sc, delay);
+    else if (makers[i] === "grass") addGrass(plantLayer, x, y, sc, delay);
     else if (makers[i] === "boulder") addBoulder(decorLayer, x, y, sc);
     else if (makers[i] === "flower") addFlower(decorLayer, x, y, sc);
     else if (makers[i] === "bone") addBone(decorLayer, x, y, sc);
@@ -1100,7 +1101,7 @@ function buildMountain() {
 
 /* ---------- The volcano (gently active) ---------- */
 
-const VOLCANO = { x: 0, y: 0, tipY: 0, ok: false, t: 9 };
+const VOLCANO = { x: 0, y: 0, tipY: 0, ok: false, t: 9, burst: 4 };
 function buildVolcano() {
   const spots = [[452, 692], [1340, 328], [962, 116]];
   let sx = -1, sy = -1;
@@ -1127,27 +1128,6 @@ function buildVolcano() {
   placedDecor.push({ x: sx, y: sy, r: 90 });
   VOLCANO.x = sx; VOLCANO.y = sy; VOLCANO.tipY = sy - 34; VOLCANO.ok = true;
 }
-function volcanoPuff() {
-  for (let i = 0; i < 4; i++) {
-    setTimeout(() => {
-      const el = document.createElementNS(SVG_NS, "circle");
-      el.setAttribute("fill", "#c9bfae");
-      smokeLayer.appendChild(el);
-      puffs.push({
-        el,
-        x: VOLCANO.x + (Math.random() - 0.5) * 12,
-        y: VOLCANO.tipY,
-        r: 8 + Math.random() * 5,
-        o: 0.55,
-        vx: (Math.random() - 0.5) * 7,
-        vy: -13 - Math.random() * 7,
-        gr: 9,
-      });
-    }, i * 240);
-  }
-  tone(52, 0.5, "sine", 0, 0.09);
-}
-
 /* ---------- Prehistoric groves: cycads and tree ferns ---------- */
 
 function addCycad(parent, x, y, scale, delay) {
@@ -1200,8 +1180,8 @@ function buildGroves() {
         if (!feltClear(x, y, 42)) continue;
         if (placedDecor.some((p) => Math.hypot(p.x - x, p.y - y) < p.r + 30)) continue;
         const sc = 0.78 + rand() * 0.34, delay = -rand() * 6;
-        if (grove.mix[i] === "cy") addCycad(decorLayer, x, y, sc, delay);
-        else addTreeFern(decorLayer, x, y, sc, delay);
+        if (grove.mix[i] === "cy") addCycad(plantLayer, x, y, sc, delay);
+        else addTreeFern(plantLayer, x, y, sc, delay);
         placedDecor.push({ x, y, r: 34 });
         placed++;
         break;
@@ -1267,7 +1247,7 @@ function buildPerchedBug() {
     <circle cx="14.3" cy="-1.2" r="0.8" fill="#111"></circle>
     <circle cx="14.3" cy="1.2" r="0.8" fill="#111"></circle>
   `;
-  decorLayer.appendChild(g);
+  plantLayer.appendChild(g);   // it buzzes, so it lives on the live sheet
 }
 
 /* ---------- The toy tray bolted onto the right edge ---------- */
@@ -1276,18 +1256,18 @@ const ENGINE_SLOTS = [];
 const CAR_SLOTS = [];
 function buildTray() {
   const x0 = TRAY_X, x1 = VB_W - 14, y0 = 26, y1 = VB_H - 26;
-  trayLayer.appendChild(mk("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 22, fill: "#8a5a2e", stroke: "#5f3717", "stroke-width": 6 }));
-  trayLayer.appendChild(mk("rect", { x: x0 + 12, y: y0 + 12, width: x1 - x0 - 24, height: y1 - y0 - 24, rx: 14, fill: "#a97b47" }));
+  trayBed.appendChild(mk("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, rx: 22, fill: "#8a5a2e", stroke: "#5f3717", "stroke-width": 6 }));
+  trayBed.appendChild(mk("rect", { x: x0 + 12, y: y0 + 12, width: x1 - x0 - 24, height: y1 - y0 - 24, rx: 14, fill: "#a97b47" }));
   // wood grain
   const rand = mulberry32(4212);
   for (let i = 0; i < 9; i++) {
     const gy = y0 + 30 + rand() * (y1 - y0 - 60);
-    trayLayer.appendChild(mk("path", { d: `M${x0 + 22},${gy.toFixed(1)} q${(x1 - x0) / 3},${(rand() * 14 - 7).toFixed(1)} ${x1 - x0 - 44},0`, stroke: "rgba(95,55,23,0.18)", "stroke-width": 2.5, fill: "none" }));
+    trayBed.appendChild(mk("path", { d: `M${x0 + 22},${gy.toFixed(1)} q${(x1 - x0) / 3},${(rand() * 14 - 7).toFixed(1)} ${x1 - x0 - 44},0`, stroke: "rgba(95,55,23,0.18)", "stroke-width": 2.5, fill: "none" }));
   }
   // engine shelf
-  trayLayer.appendChild(mk("rect", { x: x0 + 20, y: y0 + 22, width: x1 - x0 - 40, height: 130, rx: 10, fill: "#966639", stroke: "#5f3717", "stroke-width": 3, opacity: "0.9" }));
+  trayBed.appendChild(mk("rect", { x: x0 + 20, y: y0 + 22, width: x1 - x0 - 40, height: 130, rx: 10, fill: "#966639", stroke: "#5f3717", "stroke-width": 3, opacity: "0.9" }));
   // car bin
-  trayLayer.appendChild(mk("rect", { x: x0 + 20, y: y0 + 168, width: x1 - x0 - 40, height: y1 - y0 - 210, rx: 10, fill: "#966639", stroke: "#5f3717", "stroke-width": 3, opacity: "0.9" }));
+  trayBed.appendChild(mk("rect", { x: x0 + 20, y: y0 + 168, width: x1 - x0 - 40, height: y1 - y0 - 210, rx: 10, fill: "#966639", stroke: "#5f3717", "stroke-width": 3, opacity: "0.9" }));
   const rnd = mulberry32(99173);
   for (let i = 0; i < 3; i++) ENGINE_SLOTS.push({ x: x0 + 66 + i * 106, y: y0 + 92, rot: rnd() * 8 - 4, sc: 0.6, v: null });
   // three columns of jumble: room for every car and every figurine at once
@@ -1327,29 +1307,29 @@ function svgPoint(e) {
   return { x: p.x, y: p.y };
 }
 
-function makeVehicle(kind, animal, liveryIdx = 0) {
-  const el = document.createElementNS(SVG_NS, "g");
-  el.classList.add(kind === "engine" ? "engine-group" : "car");
-  if (kind === "engine") {
-    const L = LIVERIES[liveryIdx];
-    el.innerHTML = engineInnerSVG(L.color) +
-      `<circle cx="66" cy="32" r="9" fill="#f7efdc" stroke="#2c2418" stroke-width="1.6"></circle>
-       <text x="66" y="36.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#3a2e26" font-family="Avenir Next, Segoe UI, sans-serif">${L.num}</text>`;
-  } else {
-    el.innerHTML = carInnerSVG(animal);
-  }
+// every toy on the table: an engine, a car, or a wild figurine
+function makeToy(kind, cls, markup, anchor, animal = null, livery = 0) {
+  const el = mk("g", { class: cls });
+  el.innerHTML = markup;
   const v = {
-    kind, animal, el,
-    anchor: kind === "engine" ? ENGINE_ANCHOR : ANCHOR,
+    kind, animal, el, anchor, livery,
     state: "felt", pos: { e: 0, s: 0, dir: 1 }, facing: 1,
-    mir: 0, mirA: 0, hx: 200, hy: 200, slot: null, train: null,
-    rolling: false, world: null, rp: null, livery: liveryIdx,
-    pers: kind === "engine" ? [1.0, 0.93, 1.07][liveryIdx] : 1,
+    mir: 0, mirA: 0, hx: 300, hy: 300, slot: null, train: null,
+    rolling: false, world: null, rp: null,
+    pers: kind === "engine" ? [1.0, 0.93, 1.07][livery] : 1,   // engines differ a little in pace
   };
   el.addEventListener("pointerdown", (e) => grab(e, v));
-  underLayer.appendChild(el);
+  dragLayer.appendChild(el);
   vehicles.push(v);
   return v;
+}
+function makeVehicle(kind, animal, livery = 0) {
+  if (kind === "car") return makeToy("car", "car", carInnerSVG(animal), ANCHOR, animal);
+  const L = LIVERIES[livery];
+  return makeToy("engine", "engine-group", engineInnerSVG(L.color) +
+    `<circle cx="66" cy="32" r="9" fill="#f7efdc" stroke="#2c2418" stroke-width="1.6"></circle>
+     <text x="66" y="36.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#3a2e26" font-family="Avenir Next, Segoe UI, sans-serif">${L.num}</text>`,
+    ENGINE_ANCHOR, null, livery);
 }
 
 /* ---------- Wild dinos: little figurines that graze beside the line ---------- */
@@ -1455,21 +1435,7 @@ const FIGURES = [
   },
 ];
 
-function makeFigure(def) {
-  const el = document.createElementNS(SVG_NS, "g");
-  el.classList.add("figure");
-  el.innerHTML = def.art;
-  const v = {
-    kind: "figure", animal: def, el, anchor: def.anchor,
-    state: "felt", pos: { e: 0, s: 0, dir: 1 }, facing: 1,
-    mir: 0, mirA: 0, hx: 300, hy: 300, slot: null, train: null,
-    rolling: false, world: null, rp: null, livery: 0, pers: 1,
-  };
-  el.addEventListener("pointerdown", (e) => grab(e, v));
-  dragLayer.appendChild(el);
-  vehicles.push(v);
-  return v;
-}
+const makeFigure = (def) => makeToy("figure", "figure", def.art, def.anchor, def);
 function placeFigures() {
   const clearSpot = (x, y) =>
     feltClear(x, y, 48) && !placedDecor.some((p) => Math.hypot(p.x - x, p.y - y) < p.r + 54);
@@ -1513,13 +1479,22 @@ function vehWorldPoint(v, local) {
   return { x: v.rp.x + lx * c - ly * s, y: v.rp.y + lx * s + ly * c };
 }
 
+// a toy's heading on the rails, in degrees (-180..180)
+function trackHeading(v) {
+  return mod(posAt(v.pos.e, v.pos.s).angle + (v.facing * v.pos.dir < 0 ? 180 : 0) + 180, 360) - 180;
+}
+// set down on the rails already facing the right way (no flip animation)
+function snapFlip(v) {
+  v.mir = v.mirA = Math.cos(trackHeading(v) * RAD) < 0 ? 1 : 0;
+}
+
 function positionVehicle(v, dt) {
   let targetParent, x, y, psi, sc = 1;
   if (v.state === "track") {
     const p = posAt(v.pos.e, v.pos.s);
     const lift = liftAt(v.pos.e, v.pos.s);
     // facing is relative to pos.dir, so it survives the edge flips at junctions
-    let ang = mod(p.angle + (v.facing * v.pos.dir < 0 ? 180 : 0) + 180, 360) - 180;
+    const ang = trackHeading(v);
     const c = Math.cos(ang * RAD);
     if (v.mir === 0 && c < -0.18) v.mir = 1;
     else if (v.mir === 1 && c > 0.18) v.mir = 0;
@@ -1641,15 +1616,17 @@ function junctionBlocked(t, lead, ignore) {
     if (!out) return false;
     for (const br of node.branches) {
       if (br === arriving || br === out) continue;   // those are my own lane: the contact scan handles them
-      const E2 = EDGES[br.edgeIdx];
-      for (const v2 of vehicles) {
-        if (v2.state !== "track" || v2.pos.e !== br.edgeIdx || ignore.has(v2)) continue;
-        const d2 = br.end === "a" ? v2.pos.s : E2.len - v2.pos.s;
-        if (d2 > FOUL) continue;
-        if (!v2.train) { shooClear(v2, br, d2); return true; }       // a car left standing on the points
-        if (v2.train.lastSpeed > 5) return true;                     // someone is using the junction
-        if (d2 < dNode - 8 || d2 < FOUL - 40) return true;           // they're nearer, or fouling it
-        if (Math.abs(d2 - dNode) <= 8 && TRAINS.indexOf(v2.train) < TRAINS.indexOf(t)) return true;
+      for (const leg of foulZone(br)) {
+        const E2 = EDGES[leg.e];
+        for (const v2 of vehicles) {
+          if (v2.state !== "track" || v2.pos.e !== leg.e || ignore.has(v2)) continue;
+          const d2 = leg.d0 + (leg.end === "a" ? v2.pos.s : E2.len - v2.pos.s);
+          if (d2 > FOUL) continue;
+          if (!v2.train) { shooClear(v2, leg.end, d2); return true; }  // a car left standing on the points
+          if (v2.train.lastSpeed > 5) return true;                     // someone is using the junction
+          if (d2 < dNode - 8 || d2 < FOUL - 40) return true;           // they're nearer, or fouling it
+          if (Math.abs(d2 - dNode) <= 8 && TRAINS.indexOf(v2.train) < TRAINS.indexOf(t)) return true;
+        }
       }
     }
     pos.e = out.edgeIdx;
@@ -1660,32 +1637,52 @@ function junctionBlocked(t, lead, ignore) {
   return false;
 }
 
+// the rails within FOUL of a junction along one of its legs. A short switch
+// piece (bw, be) runs into the next switch before FOUL is used up, and the
+// legs past it still lie close enough to the points to foul them, so the
+// zone carries on down every leg there. Fixed by the layout: worked out once.
+const foulZone = (br) => br.foul || (br.foul = legWalk(br, FOUL));
+
+// every stretch of rail within `reach` of a node down one of its legs, and on
+// past further nodes down every leg there, whichever way the levers are set:
+// [{ e, end (the end nearest the start), d0 (rail distance to that end) }]
+function legWalk(br, reach, d0 = 0, out = []) {
+  const E = EDGES[br.edgeIdx];
+  out.push({ e: br.edgeIdx, end: br.end, d0 });
+  if (d0 + E.len < reach) {
+    const far = NODES[br.end === "a" ? E.bNode : E.aNode];
+    const arriving = far.branches.find((q) => q.edgeIdx === br.edgeIdx && q.end !== br.end);
+    for (const q of far.branches) if (q.side !== arriving.side) legWalk(q, reach, d0 + E.len, out);
+  }
+  return out;
+}
+
 // a loose car standing on the points gets a nudge down its own leg, clear of
 // the junction (a hand at the table would do the same)
-function shooClear(v, br, d2) {
-  const t = performance.now();
-  if (v.coast || t - (v.shooAt || 0) < 2500) return;
-  v.shooAt = t;
-  const away = br.end === "a" ? 1 : -1;
+function shooClear(v, end, d2) {
+  if (v.coast || simTime - (v.shooAt ?? -9) < 2.5) return;
+  v.shooAt = simTime;
+  const away = end === "a" ? 1 : -1;
   if (v.pos.dir !== away) { v.facing *= -1; v.pos.dir = away; }
   v.coast = Math.sqrt(2 * COAST_DECEL * (FOUL - d2 + 30));
   tone(420, 0.05, "square", 0, 0.08);
 }
 
-// is there room to back away? Loose cars behind can be shoved along, but not
-// if the shove would end against another train.
-function canBackOff(t) {
+// is there room to back away? "free" if so (a few loose cars behind can be
+// shoved along); otherwise what is in the way: another "train", or a "jam" of
+// more loose cars than an engine can push
+function backOffRoom(t) {
   const back = t.rev ? t.engine : trainMembers(t)[trainMembers(t).length - 1];
   const ignore = new Set(trainMembers(t));
   let probe = { e: back.pos.e, s: back.pos.s, dir: -back.pos.dir };
   for (let k = 0; k < 6; k++) {
     const h = scanAhead(probe, CONTACT + 40, ignore);
-    if (!h) return true;
-    if (h.veh.train) return false;
+    if (!h) return "free";
+    if (h.veh.train) return "train";
     ignore.add(h.veh);
     probe = { e: h.veh.pos.e, s: h.veh.pos.s, dir: h.dir };
   }
-  return false;
+  return "jam";
 }
 
 function updateTrains(dt, now) {
@@ -1734,11 +1731,18 @@ function updateTrains(dt, now) {
         t.headOnT += dt;
         // after a stubborn standoff, the smaller train gives way and backs off
         if (t.headOnT > 3.4) {
-          // (unless it is boxed in from behind — then the other one has to)
+          // (unless it is boxed in from behind — then the other one has to).
+          // If neither has room, after a longer wait (but less than GIVE_UP,
+          // or a bogged train would turn away first and reset the standoff)
+          // the one held in by a train goes: that standoff can unwind down the
+          // queue, while backing into a jam of loose cars only bogs down again.
           const theirs = 1 + other.cars.length;
           const smaller = members.length < theirs || (members.length === theirs && t.wobPh <= other.wobPh);
-          const mine = canBackOff(t), them = canBackOff(other);
-          if ((mine && (smaller || !them)) || (t.headOnT > 9 && smaller)) {
+          const mine = backOffRoom(t), them = backOffRoom(other);
+          let yieldMe = false;
+          if (mine === "free") yieldMe = smaller || them !== "free";
+          else if (them !== "free" && t.headOnT > GIVE_UP - 1.5) yieldMe = mine === them ? smaller : mine === "train";
+          if (yieldMe) {
             reverseTrain(t);
             t.scoot = 0.45;
             t.headOnT = -1.5; other.headOnT = -1.5;
@@ -1873,12 +1877,12 @@ function grab(e, v) {
   held = v;
   const p = svgPoint(e);
   pointer.x = p.x; pointer.y = p.y;
-  pressStart = { x: p.x, y: p.y, cx: e.clientX, cy: e.clientY, t: performance.now(), lifted: false, pid: e.pointerId };
+  pressStart = { cx: e.clientX, cy: e.clientY, lifted: false, pid: e.pointerId };
   ptrHist = [{ t: performance.now(), x: p.x, y: p.y }];
   // capture so the release reaches us even if the hand leaves the window
-  // (captured on the svg itself: the toy's own element hops between layers,
-  // which would silently drop a capture held by it)
-  try { trackSvg.setPointerCapture(e.pointerId); } catch {}
+  // (captured on the table itself: the toy's own element hops between layers
+  // and sheets, which would silently drop a capture held by it)
+  try { tableEl.setPointerCapture(e.pointerId); } catch {}
   if (v.kind !== "engine" && v.animal) tone(v.animal.note);   // engines toot on lift or tap instead
 }
 
@@ -1899,6 +1903,7 @@ function liftHeld() {
   if (v.kind === "engine") playToot();
   v.state = "held";
   v.el.classList.add("held");
+  document.documentElement.classList.add("holding");
   dragLayer.appendChild(v.el);
   if (v.animal) showCaption(`${v.animal.name} — ${v.animal.fact}`);
 }
@@ -1914,6 +1919,39 @@ window.addEventListener("pointermove", (e) => {
   if (!pressStart.lifted && Math.hypot(e.clientX - pressStart.cx, e.clientY - pressStart.cy) > 9) liftHeld();
 });
 
+// a spot on the rails is free when no other toy is within a car length of it,
+// along the rails either way (across junctions, down every leg, whatever the
+// levers say) or as the crow flies (junction crotches, where legs run close)
+function railSpotFree(e, s, self) {
+  const E = EDGES[e];
+  const others = vehicles.filter((v2) => v2 !== self && v2.state === "track");
+  if (others.some((v2) => v2.pos.e === e && Math.abs(v2.pos.s - s) < SPACING)) return false;
+  for (const [end, d] of [["a", s], ["b", E.len - s]]) {
+    if (d >= SPACING) continue;
+    const node = NODES[end === "a" ? E.aNode : E.bNode];
+    const here = node.branches.find((q) => q.edgeIdx === e && q.end === end);
+    for (const br of node.branches) {
+      if (br.side === here.side) continue;
+      for (const leg of legWalk(br, SPACING - d)) {
+        const L = EDGES[leg.e].len;
+        if (others.some((v2) => v2.pos.e === leg.e && d + leg.d0 + (leg.end === "a" ? v2.pos.s : L - v2.pos.s) < SPACING)) return false;
+      }
+    }
+  }
+  const p = posAt(e, s);
+  return !others.some((v2) => v2.world && Math.hypot(v2.world.x - p.x, v2.world.y - p.y) < 95);
+}
+function findDropSpot(near, self) {
+  for (let off = 0; off <= 450; off += 15) {
+    for (const dir of off ? [1, -1] : [1]) {
+      const p = { e: near.e, s: near.s, dir };
+      if (off) advance(p, off);
+      if (railSpotFree(p.e, p.s, self)) return p;
+    }
+  }
+  return null;
+}
+
 function dropDir(near) {
   const tang = posAt(near.e, near.s).angle * RAD;
   const tx = Math.cos(tang), ty = Math.sin(tang);
@@ -1926,155 +1964,162 @@ function dropDir(near) {
   return vx * tx + vy * ty >= 0 ? 1 : -1;
 }
 
-// clamp a spot to the open felt of the table (never under the frame or off it)
-function clampToFelt(x, y) {
-  return { x: Math.max(70, Math.min(TRAY_X - 90, x)), y: Math.max(90, Math.min(VB_H - 30, y)) };
+const overTray = () => pointer.x > TRAY_X - 30;
+
+function putInTray(v) {
+  takeSlot(v);
+  v.mir = 0; v.mirA = 0;
+}
+
+// a spot on the open felt near (x, y): inside the frame, and far enough from
+// the rails and the lake that trains never run under a toy lying beside them
+function putOnFelt(v, x, y) {
+  const clear = v.kind === "figure" ? 56 : 92;
+  const ok = (cx, cy) => cx > 105 && cx < TRAY_X - 90 && cy > 95 && cy < VB_H - 75 &&
+    trackClearance(cx, cy) > clear && lakeClear(cx, cy, 14);
+  x = Math.max(105, Math.min(TRAY_X - 90, x));
+  y = Math.max(95, Math.min(VB_H - 75, y));
+  if (!ok(x, y)) {
+    search:
+    for (let r = 28; r <= 280; r += 28) {
+      for (let a = 0; a < 16; a++) {
+        const cx = x + Math.cos(a * Math.PI / 8) * r, cy = y + Math.sin(a * Math.PI / 8) * r;
+        if (ok(cx, cy)) { x = cx; y = cy; break search; }
+      }
+    }
+  }
+  v.state = "felt";
+  v.hx = x; v.hy = y;
+}
+
+function endHold(v) {
+  held = null;
+  v.el.classList.remove("held");
+  document.documentElement.classList.remove("holding");
 }
 
 // a cancelled touch just leaves the toy wherever the hand vanished
 function dropInPlace(e) {
-  if (!held || (pressStart && e.pointerId !== pressStart.pid)) return;
+  if (!held || e.pointerId !== pressStart.pid) return;
   const v = held;
-  held = null;
-  if (!pressStart || !pressStart.lifted) return;
-  v.el.classList.remove("held");
-  if (pointer.x > TRAY_X - 30) {
-    takeSlot(v);
-    v.mir = 0; v.mirA = 0;
-  } else {
-    const c = clampToFelt(pointer.x, pointer.y);
-    v.state = "felt";
-    v.hx = c.x; v.hy = c.y;
-  }
+  endHold(v);
+  if (!pressStart.lifted) return;
+  if (overTray()) putInTray(v);
+  else putOnFelt(v, pointer.x, pointer.y);
 }
 window.addEventListener("pointercancel", dropInPlace);
-trackSvg.addEventListener("lostpointercapture", dropInPlace);
+tableEl.addEventListener("lostpointercapture", dropInPlace);
+
+function dropOnRails(v, near) {
+  // a hand never drops one toy inside another: slide along the rails to the
+  // nearest clear spot, and if the whole stretch is packed, put it away
+  const spot = findDropSpot(near, v);
+  if (!spot) { putInTray(v); playClunk(); return; }
+  const dir = dropDir(spot);
+  v.state = "track";
+  v.pos = { e: spot.e, s: spot.s, dir };
+  v.facing = 1;
+  snapFlip(v);
+  if (v.kind === "engine") {
+    const t = makeTrain(v);
+    playToot();
+    burstSmoke(v, 2);
+    tryAutoCouples(t);
+  } else {
+    tryCoupleDroppedCar(v);
+  }
+}
 
 window.addEventListener("pointerup", (e) => {
-  if (!held || (pressStart && e.pointerId != null && e.pointerId !== pressStart.pid)) return;
-  if (e.clientX != null && trackSvg.getScreenCTM()) {
-    const p = svgPoint(e);
-    pointer.x = p.x; pointer.y = p.y;
-  }
+  if (!held || e.pointerId !== pressStart.pid) return;
+  const p = svgPoint(e);
+  pointer.x = p.x; pointer.y = p.y;
   ensureAudio();   // some mobile browsers only unlock sound on a release
   const v = held;
-  held = null;
-  if (!pressStart || !pressStart.lifted) {
+  endHold(v);
+  if (!pressStart.lifted) {
     // a tap, not a grab: the toy never left the table
     if (v.kind === "engine") {
-      if (v.train && v.state === "track") {
-        reverseTrain(v.train);
-        showCaption(`Engine No. ${LIVERIES[v.livery].num} heads back the other way`);
-      } else {
-        playToot();
-        showCaption(`Engine No. ${LIVERIES[v.livery].num}`);
-      }
-    } else if (v.animal) {
+      if (v.train && v.state === "track") reverseTrain(v.train);
+      else playToot();
+      showCaption(`Engine No. ${LIVERIES[v.livery].num}`);
+    } else {
       showCaption(`${v.animal.name} — ${v.animal.fact}`);
     }
     return;
   }
-  v.el.classList.remove("held");
-  if (v.kind === "figure") {
-    // wild dinos stash in the toy box like anything else...
-    if (pointer.x > TRAY_X - 30) {
-      takeSlot(v);
-      v.mir = 0; v.mirA = 0;
-      playClunk();
-      return;
-    }
-    // ...but on the table they live on the felt: keep them off the rails
-    let x = Math.max(105, Math.min(pointer.x, TRAY_X - 80)), y = Math.max(95, Math.min(VB_H - 75, pointer.y));
-    if (trackClearance(x, y) < 56 || !lakeClear(x, y, 14)) {
-      outer:
-      for (let r = 40; r <= 240; r += 28) {
-        for (let a = 0; a < 12; a++) {
-          const cx = x + Math.cos(a * 0.524) * r, cy = y + Math.sin(a * 0.524) * r;
-          if (cx > 105 && cx < TRAY_X - 80 && cy > 95 && cy < VB_H - 75 &&
-              trackClearance(cx, cy) > 56 && lakeClear(cx, cy, 14)) { x = cx; y = cy; break outer; }
-        }
-      }
-    }
-    v.state = "felt";
-    v.hx = x; v.hy = y;
-    return;
-  }
-  if (pointer.x > TRAY_X - 30) {
-    takeSlot(v);
-    v.mir = 0; v.mirA = 0;
-    playClunk();
-    return;
-  }
-  const near = nearestOnTrack(pointer.x, pointer.y);
-  if (near.dist < SNAP_DIST) {
-    // a hand never drops one toy inside another: slide along the rail to a clear spot
-    // (checked in world space too, so junction crotches on other edges count)
-    const isTaken = (e, s) => {
-      if (vehicles.some((v2) => v2 !== v && v2.state === "track" && v2.pos.e === e && Math.abs(v2.pos.s - s) < 110)) return true;
-      const p = posAt(e, s);
-      return vehicles.some((v2) => v2 !== v && v2.state === "track" && v2.world &&
-        Math.hypot(v2.world.x - p.x, v2.world.y - p.y) < 95);
-    };
-    let s = near.s;
-    for (const off of [0, 65, -65, 130, -130, 195, -195]) {
-      const cand = Math.max(8, Math.min(EDGES[near.e].len - 8, near.s + off));
-      if (!isTaken(near.e, cand)) { s = cand; break; }
-    }
-    near.s = s;
-    v.state = "track";
-    const dir = dropDir(near);
-    v.pos = { e: near.e, s: near.s, dir };
-    v.facing = 1;
-    const ang = mod(posAt(near.e, near.s).angle + (dir < 0 ? 180 : 0) + 180, 360) - 180;
-    v.mir = Math.cos(ang * RAD) < 0 ? 1 : 0;
-    v.mirA = v.mir;
-    if (v.kind === "engine") {
-      const t = makeTrain(v);
-      playToot();
-      setTimeout(() => burstSmoke(v, 2), 120);
-      tryAutoCouples(t);
-    } else {
-      tryCoupleDroppedCar(v);
-    }
-  } else {
-    const c = clampToFelt(pointer.x, pointer.y);
-    v.state = "felt";
-    v.hx = c.x; v.hy = c.y;
-  }
+  if (overTray()) { putInTray(v); playClunk(); return; }
+  // wild dinos live on the felt; rolling stock snaps onto nearby rails
+  const near = v.kind === "figure" ? null : nearestOnTrack(pointer.x, pointer.y);
+  if (near && near.dist < SNAP_DIST) dropOnRails(v, near);
+  else putOnFelt(v, pointer.x, pointer.y);
 });
 
-/* ---------- Smoke ---------- */
+/* ---------- Smoke ----------
+   Puffs are recycled circles of radius 1, moved and grown with a single
+   transform, so a running train costs two attribute writes per puff. */
 
-const puffs = [];
+const puffs = [], puffPool = [];
+function spawnPuff(x, y, r, o, vx, vy, gr, fill) {
+  const el = puffPool.pop() || mk("circle", { r: 1 });
+  el.setAttribute("fill", fill);
+  smokeLayer.appendChild(el);
+  puffs.push({ el, x, y, r, o, vx, vy, gr });
+}
 function emitPuff(engine) {
   const tip = vehWorldPoint(engine, STACK_TIP);
-  const el = document.createElementNS(SVG_NS, "circle");
-  el.setAttribute("fill", "#f2f2f2");
-  smokeLayer.appendChild(el);
-  puffs.push({
-    el,
-    x: tip.x + (Math.random() - 0.5) * 5,
-    y: tip.y,
-    r: 5 + Math.random() * 3,
-    o: 0.78,
-    vx: (Math.random() - 0.5) * 10,
-    vy: -24 - Math.random() * 12,
-    gr: 14,
-  });
+  spawnPuff(tip.x + (Math.random() - 0.5) * 5, tip.y, 5 + Math.random() * 3, 0.78,
+    (Math.random() - 0.5) * 10, -24 - Math.random() * 12, 14, "#f2f2f2");
 }
-function burstSmoke(engine, count) {
-  for (let i = 0; i < count; i++) setTimeout(() => emitPuff(engine), i * 70);
+function volcanoPuff() {
+  spawnPuff(VOLCANO.x + (Math.random() - 0.5) * 12, VOLCANO.tipY, 8 + Math.random() * 5, 0.55,
+    (Math.random() - 0.5) * 7, -13 - Math.random() * 7, 9, "#c9bfae");
 }
+// a few quick puffs, emitted by the frame loop once the engine is where it is drawn
+function burstSmoke(engine, count) { engine.burst = Math.max(engine.burst || 0, count); }
 function updatePuffs(dt) {
   for (let i = puffs.length - 1; i >= 0; i--) {
     const q = puffs[i];
     q.x += q.vx * dt; q.y += q.vy * dt; q.r += q.gr * dt; q.o -= 0.85 * dt;
-    if (q.o <= 0) { q.el.remove(); puffs.splice(i, 1); continue; }
-    q.el.setAttribute("cx", q.x.toFixed(1));
-    q.el.setAttribute("cy", q.y.toFixed(1));
-    q.el.setAttribute("r", q.r.toFixed(1));
+    if (q.o <= 0) { q.el.remove(); puffPool.push(q.el); puffs[i] = puffs[puffs.length - 1]; puffs.pop(); continue; }
+    q.el.setAttribute("transform", `translate(${q.x.toFixed(1)},${q.y.toFixed(1)}) scale(${q.r.toFixed(2)})`);
     q.el.setAttribute("opacity", q.o.toFixed(2));
   }
+}
+function updateSmoke(dt) {
+  for (const t of TRAINS) {
+    const eng = t.engine;
+    if (eng.state !== "track") continue;
+    if (zoneKindAt(eng.pos.e, eng.pos.s, 95) === "tunnel") { eng.burst = 0; continue; }   // no smoke from under the rock
+    t.smokeT -= dt;
+    if (eng.burst > 0 && t.smokeT <= 0) { emitPuff(eng); eng.burst--; t.smokeT = 0.07; }
+    else if ((t.lastSpeed > 4 || t.strain > 0.5) && t.smokeT <= 0) { emitPuff(eng); t.smokeT = 0.16 - t.strain * 0.09; }
+  }
+  if (VOLCANO.ok) {
+    VOLCANO.t -= dt;
+    if (VOLCANO.t <= 0) {
+      if (VOLCANO.burst === 4) tone(52, 0.5, "sine", 0, 0.09);   // a low rumble, then four slow puffs
+      volcanoPuff();
+      if (--VOLCANO.burst > 0) VOLCANO.t = 0.24;
+      else { VOLCANO.burst = 4; VOLCANO.t = 26 + Math.random() * 34; }
+    }
+  }
+  updatePuffs(dt);
+}
+
+/* ---------- The held toy's shadow on the felt ---------- */
+
+const heldShadow = mk("ellipse", { cx: 0, cy: 0, rx: 1, ry: 1, fill: "rgba(40,30,15,0.24)", display: "none" });
+dragLayer.appendChild(heldShadow);
+function updateHeldShadow() {
+  const on = !!held && held.state === "held";
+  heldShadow.setAttribute("display", on ? "inline" : "none");
+  if (!on) return;
+  const fig = held.kind === "figure";
+  heldShadow.setAttribute("cx", pointer.x.toFixed(1));
+  heldShadow.setAttribute("cy", (pointer.y + (fig ? 34 : 44)).toFixed(1));
+  heldShadow.setAttribute("rx", fig ? 34 : 66);
+  heldShadow.setAttribute("ry", fig ? 8 : 11);
 }
 
 /* ---------- Ambient start: someone was just playing here ---------- */
@@ -2133,22 +2178,31 @@ function ambientStart() {
   }
   while (ai < ANIMALS.length) takeSlot(makeVehicle("car", animals[ai++]));
   placeFigures();
-  for (const v of vehicles) {
-    if (v.state !== "track") continue;
-    const ang = mod(posAt(v.pos.e, v.pos.s).angle + (v.facing * v.pos.dir < 0 ? 180 : 0) + 180, 360) - 180;
-    v.mir = Math.cos(ang * RAD) < 0 ? 1 : 0;
-    v.mirA = v.mir;
-  }
+  for (const v of vehicles) if (v.state === "track") snapFlip(v);
+}
+
+/* ---------- Freezing the ground ----------
+   The ground sheet (felt clutter, lake, causeway, track) never
+   changes once built, so it is handed to the browser as one SVG picture:
+   still vector, so crisp at any zoom or pixel density, but one thing to
+   composite each frame instead of hundreds of shapes. The swap waits until
+   the picture is decoded, so nothing flickers; if it fails, the DOM copy stays. */
+
+function freezeGround() {
+  const svg = document.getElementById("groundSvg");
+  const src = new XMLSerializer().serializeToString(svg).replace("<svg ", `<svg width="${VB_W}" height="${VB_H}" `);
+  const img = new Image();
+  img.id = "groundImg";
+  img.className = "sheet still";
+  img.alt = "";
+  img.src = URL.createObjectURL(new Blob([src], { type: "image/svg+xml" }));
+  img.decode().then(() => svg.replaceWith(img), () => {});
 }
 
 /* ---------- Build it all + run ---------- */
 
 const trackD = flatTrackD();
-trackBallast.setAttribute("d", trackD);
-trackPathEl.setAttribute("d", trackD);
-trackTies.setAttribute("d", trackD);
-trackBallast.style.strokeLinecap = "butt";
-trackPathEl.style.strokeLinecap = "butt";
+for (const id of ["trackBallast", "trackRails", "trackTies"]) document.getElementById(id).setAttribute("d", trackD);
 collectTrackPts();
 drawWigglyWater(lakeLayer, LAKE.x, LAKE.y, LAKE.rx, LAKE.ry);
 buildCauseway();
@@ -2165,40 +2219,36 @@ buildDecor();
 buildPerchedBug();
 buildTray();
 ambientStart();
+freezeGround();
 
 // a small handle for automated smoke tests (harmless in normal play)
-window.__dino = { NODES, EDGES, LEVERS, vehicles, TRAINS, advance, posAt, nearestOnTrack, SPACING, makeTrain, freeSlot, tryAutoCouples, reverseTrain };
+window.__dino = { NODES, EDGES, LEVERS, vehicles, TRAINS, posAt, SPACING, junctionBlocked, scanAhead, get held() { return held; } };
 
-let lastTime = null;
+// time-based: every speed is per second, so 60 Hz and 120 Hz run alike. A long
+// gap (a hidden tab, a stall) is clamped to one short step, never a jump.
+let lastTime = null, simTime = 0;
 function frame(timestamp) {
-  if (lastTime == null) lastTime = timestamp;
-  let dt = (timestamp - lastTime) / 1000;
+  const dt = lastTime == null ? 0 : Math.min(0.05, Math.max(0, (timestamp - lastTime) / 1000));
   lastTime = timestamp;
-  if (dt > 0.05) dt = 0.05;
-
-  updateTrains(dt, timestamp / 1000);
+  simTime += dt;
+  updateTrains(dt, simTime);
   updateCoasting(dt);
   for (const v of vehicles) positionVehicle(v, dt);
-
-  for (const t of TRAINS) {
-    const eng = t.engine;
-    if (eng.state !== "track") continue;
-    if (zoneKindAt(eng.pos.e, eng.pos.s, 95) === "tunnel") continue;   // no smoke from under the rock
-    if (t.lastSpeed > 4 || t.strain > 0.5) {
-      t.smokeT -= dt;
-      if (t.smokeT <= 0) { emitPuff(eng); t.smokeT = 0.16 - t.strain * 0.09; }
-    }
-  }
-  if (VOLCANO.ok) {
-    VOLCANO.t -= dt;
-    if (VOLCANO.t <= 0) { volcanoPuff(); VOLCANO.t = 26 + Math.random() * 34; }
-  }
-  updatePuffs(dt);
+  updateSmoke(dt);
+  updateHeldShadow();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-// a phone held upright gets a tiny table: suggest turning it (once)
-if (window.matchMedia && window.matchMedia("(orientation: portrait) and (max-width: 600px)").matches) {
-  setTimeout(() => showCaption("Turn your phone sideways for a bigger table", 6000), 900);
+// the one hint: a phone held upright gets a tiny table, so suggest turning it;
+// otherwise a first-time visitor who hasn't touched anything is told the one
+// thing worth knowing, once
+let touched = false;
+window.addEventListener("pointerdown", () => { touched = true; }, { capture: true, once: true });
+if (window.matchMedia("(orientation: portrait) and (max-width: 600px)").matches) {
+  setTimeout(() => showCaption("Turn sideways for a bigger table", 5000), 900);
+} else {
+  let seen = false;
+  try { seen = localStorage.getItem("dino-hint") === "1"; localStorage.setItem("dino-hint", "1"); } catch {}
+  if (!seen) setTimeout(() => { if (!touched) showCaption("Pick anything up", 4000); }, 3500);
 }

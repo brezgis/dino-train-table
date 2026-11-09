@@ -52,8 +52,12 @@ Six switches in all.
 - Drop cars **behind** an engine and they couple on. Leave them **in front**
   and the engine has to push — too many and it bogs down, puffing hard, and
   after a while gives up and backs away.
+- A toy is never dropped inside another: it slides along the rails to the
+  nearest gap, or goes back in the tray if the whole stretch is packed.
+  Dropped beside the rails, it settles on the felt clear of passing trains.
 - Two trains meeting nose-to-nose will argue about it for a moment.
-  The smaller one backs down (unless it's boxed in, then the other one does).
+  The smaller one backs down (unless it's boxed in, then the other one does;
+  if both are, the one with a train behind it goes, and the queue unwinds).
 - Trains take turns at the switches: one waits, nose clear of the points,
   while the other goes through. A car left standing on the points gets
   nudged clear.

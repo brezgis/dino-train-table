@@ -5,33 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dino Junction</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦕</text></svg>">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 
-  <main class="table-wrap">
-    <svg id="trackSvg" viewBox="0 0 2160 1120" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+  <!-- The table is a stack of four same-size SVG sheets. The two marked
+       "still" hold things that rarely change (the ground: felt, lake and
+       track; the toy tray and what is parked in it) and get their own
+       compositor layers, so they are painted once instead of every frame
+       while the trains run. Once built, the ground is swapped for a single
+       SVG picture of itself (see freezeGround in script.js). -->
+  <main class="table-wrap" id="table">
+    <svg id="groundSvg" class="sheet still" viewBox="0 0 2160 1120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <g id="lakeLayer"></g>
       <g id="decorLayer"></g>
-      <path id="trackBallast" class="track-ballast" d=""></path>
-      <path id="trackPath" class="track-path" d=""></path>
-      <path id="trackTies" class="track-ties" d=""></path>
-      <g id="switchLayer"></g>
+      <path id="trackBallast" d="" fill="none" stroke="#d8b27a" stroke-width="64"></path>
+      <path id="trackRails" d="" fill="none" stroke="#8a6a3f" stroke-width="50"></path>
+      <path id="trackTies" d="" fill="none" stroke="#6b4f2a" stroke-width="50" stroke-dasharray="6 16" opacity="0.55"></path>
+      <g id="seamLayer"></g>
       <g id="archLayer"></g>
+    </svg>
+    <svg id="trackSvg" class="sheet" viewBox="0 0 2160 1120" xmlns="http://www.w3.org/2000/svg">
+      <g id="plantLayer"></g>
+      <g id="switchLayer"></g>
       <g id="underLayer"></g>
       <g id="midLayer"></g>
       <g id="bridgeLayer"></g>
       <g id="overLayer"></g>
       <g id="mountainLayer"></g>
-      <rect id="tableRim" x="1.5" y="1.5" width="2157" height="1117" rx="9" fill="none" stroke="#5f3717" stroke-width="3" pointer-events="none"></rect>
+      <rect x="1.5" y="1.5" width="2157" height="1117" rx="9" fill="none" stroke="#5f3717" stroke-width="3"></rect>
       <g id="smokeLayer"></g>
+    </svg>
+    <svg id="traySvg" class="sheet still" viewBox="0 0 2160 1120" xmlns="http://www.w3.org/2000/svg">
+      <g id="trayBed"></g>
       <g id="trayLayer"></g>
+    </svg>
+    <svg id="topSvg" class="sheet" viewBox="0 0 2160 1120" xmlns="http://www.w3.org/2000/svg">
       <g id="dragLayer"></g>
     </svg>
   </main>
 
   <div id="caption" aria-live="polite"></div>
 
-  <script src="script.js?v=27" defer></script>
+  <script src="script.js?v=28" defer></script>
 </body>
 </html>

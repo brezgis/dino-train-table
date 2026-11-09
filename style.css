@@ -13,7 +13,6 @@ html {
   background-image:
     radial-gradient(ellipse at 50% 20%, rgba(255, 244, 220, 0.55), rgba(0, 0, 0, 0) 60%),
     linear-gradient(180deg, #e8d5b5 0%, #dcc4a0 100%);
-  background-attachment: fixed;
 }
 
 body {
@@ -24,6 +23,11 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.55rem;
+  /* a toy, not a document: no text selection or iOS callouts on long presses */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .table-wrap {
@@ -40,15 +44,23 @@ body {
     inset 0 0 0 3px #5f3717,
     inset 0 0 20px rgba(0, 0, 0, 0.18);
   background: #8fcf6b;
-}
-
-#trackSvg {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: auto;
   touch-action: none;
 }
+
+/* the stacked sheets: the first one sizes the table, the rest lie on top.
+   Sheets let clicks fall through; only the toys and levers catch them. */
+.sheet {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+#groundSvg, #groundImg { position: relative; height: auto; }
+.sheet.still { will-change: transform; }   /* own layer: painted once, not per frame */
+.lever, .car, .engine-group, .figure { pointer-events: auto; }
 
 /* the little label below the table — empty until a hand picks something up */
 #caption {
@@ -68,8 +80,8 @@ body {
 }
 #caption.show { opacity: 1; transition: opacity 0.25s ease; }
 
-/* narrow screens: let a fact wrap onto a second line instead of losing its end */
-@media (max-width: 760px) {
+/* narrow or short (phone) screens: let a fact wrap onto a second line instead of losing its end */
+@media (max-width: 900px), (max-height: 500px) {
   #caption {
     height: 2.6rem;
     line-height: 1.3rem;
@@ -80,34 +92,7 @@ body {
   }
 }
 
-.track-ballast {
-  fill: none;
-  stroke: #d8b27a;
-  stroke-width: 64;
-  stroke-linecap: round;
-}
-.track-path {
-  fill: none;
-  stroke: #8a6a3f;
-  stroke-width: 50;
-  stroke-linecap: round;
-}
-.track-ties {
-  fill: none;
-  stroke: #6b4f2a;
-  stroke-width: 50;
-  stroke-dasharray: 6 16;
-  stroke-linecap: butt;
-  opacity: 0.55;
-}
-
-#decorLayer { pointer-events: none; }
-#archLayer, #bridgeLayer, #smokeLayer, #mountainLayer { pointer-events: none; }
-
 /* wild dinos grazing on the felt */
-.figure { cursor: grab; }
-.figure:active { cursor: grabbing; }
-.figure:hover { filter: brightness(1.07); }
 .fig-graze {
   transform-box: fill-box;
   transform-origin: 92% 12%;
@@ -145,12 +130,9 @@ body {
   transition: transform 0.22s ease;
 }
 
-/* vehicles */
-.car, .engine-group { cursor: grab; }
-.car:active, .engine-group:active { cursor: grabbing; }
-.car:hover, .engine-group:hover { filter: brightness(1.07); }
-.held { cursor: grabbing; filter: drop-shadow(0 7px 6px rgba(0, 0, 0, 0.32)); }
-.car .wagon-body { stroke: #2c2418; stroke-width: 3; }
+/* toys (no hover/drag filters: they rasterize, and blur in Safari) */
+.car, .engine-group, .figure { cursor: grab; }
+.held, html.holding, html.holding * { cursor: grabbing; }
 
 @keyframes wheelspin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .wheel-spin { animation: wheelspin 0.7s linear infinite; animation-play-state: paused; }
@@ -317,6 +299,7 @@ body {
   to { transform: rotate(1deg); }
 }
 
+/* a toy in hand freezes mid-gesture; toys in the tray keep blinking and swaying */
 .held .blink,
 .held [class*="sway"],
 .held .wing,
