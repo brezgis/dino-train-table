@@ -1,15 +1,49 @@
+<div align="center">
+
 # Dino Junction
 
 This is exactly what it sounds like. It is a train table where the cars are dinosaurs (or other prehistoric animals).
 
 **Play it at [brezgis.com/dino-train-table](https://brezgis.com/dino-train-table/).**
 
-![A plesiosaur car being lifted out of the tray and set down on the wooden track](docs/demo.webp)
+<img src="docs/demo.webp" alt="A plesiosaur car being lifted out of the tray and set down on the wooden track" width="100%">
 
-| | |
-|---|---|
-| ![A train turning round after its engine is tapped](docs/turn-around.webp)<br>Tap an engine and its whole train turns around. | ![A switch lever being flipped as a train comes up to the junction](docs/switch.webp)<br>Flip a switch lever and the next train goes over the bridge. |
-| ![Two engines stopped nose to nose beside the lake](docs/argument.webp)<br>Two trains that meet nose to nose will argue about it. | ![One train crossing the bridge while another passes underneath](docs/bridge.webp)<br>One train takes the bridge while another passes underneath. |
+</div>
+
+<table>
+<tr>
+<td width="50%" align="center" valign="top">
+
+<img src="docs/turn-around.webp" alt="A train turning round after its engine is tapped" width="100%">
+
+Tap an engine and its whole train turns around.
+
+</td>
+<td width="50%" align="center" valign="top">
+
+<img src="docs/switch.webp" alt="A switch lever being flipped as a train comes up to the junction" width="100%">
+
+Flip a switch lever and the next train goes over the bridge.
+
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+
+<img src="docs/argument.webp" alt="Two engines stopped nose to nose beside the lake" width="100%">
+
+Two trains that meet nose to nose will argue about it.
+
+</td>
+<td width="50%" align="center" valign="top">
+
+<img src="docs/bridge.webp" alt="One train crossing the bridge while another passes underneath" width="100%">
+
+One train takes the bridge while another passes underneath.
+
+</td>
+</tr>
+</table>
 
 You open the page and you are sitting at a wooden train table. A couple of trains are already
 trundling around, and the rest of the animals wait in the tray at the side. There are no goals, no score, and
